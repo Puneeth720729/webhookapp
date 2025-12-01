@@ -1,0 +1,27 @@
+SELECT 
+    d.DEPARTMENT_NAME,
+    SUM(p.AMOUNT) AS SALARY,
+    CONCAT(e.FIRST_NAME, ' ', e.LAST_NAME) AS EMPLOYEE_NAME,
+    TIMESTAMPDIFF(YEAR, e.DOB, CURDATE()) AS AGE
+FROM EMPLOYEE e
+JOIN DEPARTMENT d 
+    ON e.DEPARTMENT = d.DEPARTMENT_ID
+JOIN PAYMENTS p 
+    ON e.EMP_ID = p.EMP_ID
+WHERE DAY(p.PAYMENT_TIME) <> 1
+GROUP BY d.DEPARTMENT_NAME, e.EMP_ID
+HAVING SUM(p.AMOUNT) = (
+    SELECT 
+        MAX(total_amount)
+    FROM (
+        SELECT 
+            SUM(p2.AMOUNT) AS total_amount
+        FROM EMPLOYEE e2
+        JOIN PAYMENTS p2 
+            ON e2.EMP_ID = p2.EMP_ID
+        WHERE 
+            e2.DEPARTMENT = e.DEPARTMENT
+            AND DAY(p2.PAYMENT_TIME) <> 1
+        GROUP BY e2.EMP_ID
+    ) t
+);
